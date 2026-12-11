@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe3">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("himatsubushi_theme")||"light"}catch(e){}</script>
+<title>暇つぶしRPG</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- タイトル -->
+  <section id="scr-title" class="screen active">
+    <div class="title-box">
+      <div class="title-logo">暇つぶし<span>RPG</span></div>
+      <div class="title-sub">塔の最上階 2000階をめざせ</div>
+      <button class="btn big" data-go="register">はじめから</button>
+      <button class="btn big ghost" data-go="login">つづきから</button>
+      <div class="credit">いばらにうむ</div>
+    </div>
+  </section>
+
+  <!-- 登録・ログイン -->
+  <section id="scr-auth" class="screen">
+    <div class="panel auth">
+      <h2 id="auth-title">はじめから</h2>
+      <label>プレイヤー名（20文字まで）<input id="auth-name" maxlength="20" autocomplete="username"></label>
+      <label>パスワード（4文字以上）<input id="auth-pass" type="password" autocomplete="current-password"></label>
+      <p id="auth-note" class="note"></p>
+      <p id="auth-err" class="err"></p>
+      <button id="auth-ok" class="btn big">決定</button>
+      <button class="btn ghost" data-go="title">もどる</button>
+    </div>
+  </section>
+
+  <!-- 最初の無料11連 -->
+  <section id="scr-first" class="screen">
+    <div class="panel">
+      <h2>はじめての無料11連</h2>
+      <p class="note">キャラ★3以上1体・武器★3以上1本が確定。納得するまで何度でも引き直せます。</p>
+      <div id="first-result" class="gacha-grid"></div>
+      <div class="row">
+        <button id="first-reroll" class="btn ghost">引き直す</button>
+        <button id="first-ok" class="btn">これで始める</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- メイン -->
+  <section id="scr-main" class="screen">
+    <header class="hud">
+      <div class="hud-floor"><span id="hud-floor">1</span><small>階</small></div>
+      <div class="hud-theme" id="hud-theme"></div>
+      <div class="hud-coin">コイン <span id="hud-coin">0</span></div>
+    </header>
+
+    <!-- 塔 -->
+    <div id="tab-tower" class="tab active">
+      <div id="stage" class="stage">
+        <div id="stage-bg" class="stage-bg"></div>
+        <div id="stage-event" class="stage-event"></div>
+        <div id="stage-party" class="stage-party"></div>
+      </div>
+      <div id="log" class="log"></div>
+      <button id="btn-next" class="btn next">次の階へ</button>
+    </div>
+
+    <!-- 編成 -->
+    <div id="tab-party" class="tab">
+      <h3>パーティ（タップで入れ替え）</h3>
+      <div id="party-slots" class="party-slots"></div>
+      <div id="party-detail" class="detail"></div>
+      <h3>所持キャラ <small id="owned-count"></small></h3>
+      <div class="sortbar">
+        <select id="sort-chars"><option value="star">★順</option><option value="lv">Lv順</option><option value="job">職業順</option><option value="id">No順</option></select>
+      </div>
+      <div id="char-list" class="card-list"></div>
+    </div>
+
+    <!-- ガチャ -->
+    <div id="tab-gacha" class="tab">
+      <div class="gacha-top">
+        <h3>ガチャ</h3>
+        <p class="note">キャラと武器が出ます。被ったら凸（最大5凸）。<br>★1 52% ／ ★2 30% ／ ★3 10% ／ ★4 6% ／ ★5 2%</p>
+        <div class="row">
+          <button id="gacha-1" class="btn">1回（5コイン）</button>
+          <button id="gacha-11" class="btn">11連（50コイン）</button>
+        </div>
+      </div>
+      <div id="gacha-result" class="gacha-grid"></div>
+    </div>
+
+    <!-- メニュー -->
+    <div id="tab-menu" class="tab">
+      <h3>メニュー</h3>
+      <div class="panel">
+        <div class="kv"><span>プレイヤー</span><b id="menu-name"></b></div>
+        <div class="kv"><span>最高到達階</span><b id="menu-max"></b></div>
+        <div class="kv"><span>最後のセーブ</span><b id="menu-saved">まだ</b></div>
+        <button id="btn-save" class="btn big">セーブ</button>
+        <p id="save-msg" class="note"></p>
+        <button id="btn-logout" class="btn ghost">タイトルへ</button>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div id="tab-settings" class="tab">
+      <h3>設定</h3>
+      <div class="panel">
+        <div>画面の色</div>
+        <div class="opt" id="theme-opt">
+          <button data-theme="light"><span class="sw light"></span>ライトモード</button>
+          <button data-theme="night"><span class="sw night"></span>ナイトモード</button>
+        </div>
+        <div style="margin-top:18px">ランキング</div>
+        <button id="btn-ranking" class="btn big" style="margin-top:8px">ランキングを見る</button>
+        <div style="margin-top:18px">音量</div>
+        <label class="vol">BGM・ジングル <input type="range" id="vol-bgm" min="0" max="100" step="5"> <b id="vol-bgm-v"></b></label>
+        <label class="vol">効果音 <input type="range" id="vol-se" min="0" max="100" step="5"> <b id="vol-se-v"></b></label>
+        <p class="note">この端末だけに保存されます。</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button data-tab="tower" class="active"><span>塔</span></button>
+      <button data-tab="party"><span>編成</span></button>
+      <button data-tab="gacha"><span>ガチャ</span></button>
+      <button data-tab="menu"><span>セーブ</span></button>
+      <button data-tab="settings"><span>設定</span></button>
+    </nav>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="modal-box" id="modal-box"></div></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

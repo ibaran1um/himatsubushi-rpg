@@ -1,0 +1,12 @@
+# 生成元の素材（サイズが大きいのでGitHubに上げない）
+塔登りガチャRPG素材/
+
+# 確認用
+_review/
+
+# 音の元ファイル（assets/sound/ に変換して使う）
+sound/
+
+# 開発用（GitHubに上げない）
+gas/
+tools/
