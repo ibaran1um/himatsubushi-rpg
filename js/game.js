@@ -154,7 +154,7 @@ let session = null;      // { name, password }
 let dirty = false;
 
 function newState() {
-  return { v: 1, floor: 1, maxFloor: 1, coins: 0, chars: {}, weapons: {}, party: [], hpmp: {}, status: {}, savedAt: Date.now(), lastTick: Date.now() };
+  return { v: 1, floor: 1, maxFloor: 1, coins: 0, chars: {}, weapons: {}, party: [], hpmp: {}, status: {}, dex: { e: [] }, savedAt: Date.now(), lastTick: Date.now() };
 }
 
 // ====== ステータス計算 ======
@@ -375,6 +375,7 @@ async function nextFloor() {
     if (kind === 'boss') { addLog(`ボス ${foes[0].name} があらわれた！`, 'bad'); Sound.se('se_boss_appear'); Sound.bgm(f >= CONFIG.TOP_FLOOR ? 'bgm_lastboss' : 'bgm_boss'); }
     else Sound.se('se_encounter');
     const r = battle(f, foes);
+    foes.forEach(e => { if (e.hp <= 0 && !S.dex.e.includes(e.ref.id)) S.dex.e.push(e.ref.id); });   // 倒した敵を図鑑へ
     await playLog(r.log, foes);
     if (r.win) {
       let coins = 0; foes.forEach(() => { if (rnd() < CONFIG.COIN_DROP) coins++; });
@@ -416,7 +417,7 @@ function showScreen(id) {
 }
 function showTab(t) {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.id === 'tab-' + t));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === (t === 'dex' ? 'settings' : t)));
   if (t === 'tower') floorBgm(); else if (t === 'gacha') Sound.bgm('bgm_gacha'); else Sound.bgm('bgm_party');
   if (t === 'party') renderParty();
   if (t === 'menu') renderMenu();
@@ -588,6 +589,50 @@ async function openRanking() {
   $('#rk-close').onclick = closeModal;
 }
 
+// --- 図鑑 ---
+const ENEMY = Object.fromEntries(D.enemies.map(e => [e.id, e]));
+let dexKind = 'char', dexStar = 0;
+function enemyFloors(e) { const lo = e.theme * 100 + 1, hi = e.theme * 100 + 100; return e.boss ? `${hi}階（ボス）` : `${lo}〜${hi - 1}階`; }
+function renderDex() {
+  const own = { char: id => !!S.chars[id], weapon: id => S.weapons[id] !== undefined, enemy: id => S.dex.e.includes(id) }[dexKind];
+  let list = dexKind === 'char' ? D.chars : dexKind === 'weapon' ? D.weapons : D.enemies;
+  const total = list.length, got = list.filter(x => own(x.id)).length;
+  if (dexKind !== 'enemy' && dexStar) list = list.filter(x => x.star === dexStar);
+  document.querySelectorAll('#dex-kind button').forEach(b => b.classList.toggle('on', b.dataset.kind === dexKind));
+  document.querySelectorAll('#dex-star button').forEach(b => b.classList.toggle('on', +b.dataset.star === dexStar));
+  $('#dex-star').style.display = dexKind === 'enemy' ? 'none' : '';
+  $('#dex-count').textContent = `${got} / ${total}`;
+  let html = '', lastTheme = -1;
+  for (const x of list) {
+    if (dexKind === 'enemy' && x.theme !== lastTheme) { lastTheme = x.theme; html += `<div class="dex-head">${x.theme * 100 + 1}〜${x.theme * 100 + 100}階　${esc(D.themes[x.theme].name)}</div>`; }
+    const ok = own(x.id);
+    const art = dexKind === 'char' ? faceHTML(x) : dexKind === 'weapon' ? weaponHTML(x) : enemyHTML(x);
+    html += `<button class="dex-item ${ok ? '' : 'unknown'}" data-id="${x.id}"><div class="dex-art">${art}</div><div class="dex-no">No.${pad(x.id, 3)}</div><div class="nm">${ok ? esc(x.name) : '？？？'}</div></button>`;
+  }
+  $('#dex-grid').innerHTML = html;
+  $('#dex-grid').querySelectorAll('img').forEach(i => i.loading = 'lazy');
+}
+function openDexDetail(id) {
+  const ok = { char: () => !!S.chars[id], weapon: () => S.weapons[id] !== undefined, enemy: () => S.dex.e.includes(id) }[dexKind]();
+  if (!ok) { openModal(`<h3>No.${pad(id, 3)} ？？？</h3><p class="note">${dexKind === 'enemy' ? 'まだ倒していません。' : 'まだ持っていません。'}</p><button class="btn ghost" id="dx-close" style="width:100%">とじる</button>`); $('#dx-close').onclick = closeModal; return; }
+  let art, info;
+  if (dexKind === 'char') {
+    const c = CHAR[id], o = S.chars[id];
+    art = faceHTML(c);
+    info = `<div class="stars">${stars(c.star)}</div><h3>${esc(c.name)}</h3><div class="kv"><span>職業</span><b>${c.job}</b></div><div class="kv"><span>属性</span><b>${attrBadge(c.attr)} ${c.attr}</b></div><div class="kv"><span>初期Lv</span><b>${c.lv}</b></div><div class="kv"><span>今のLv・凸</span><b>Lv${o.lv}・${o.totsu}凸</b></div>`;
+  } else if (dexKind === 'weapon') {
+    const w = WEAP[id];
+    art = weaponHTML(w);
+    info = `<div class="stars">${stars(w.star)}</div><h3>${esc(w.name)}</h3><div class="kv"><span>種類</span><b>${w.type}</b></div><div class="kv"><span>装備できる職業</span><b>${w.job}</b></div><div class="kv"><span>凸</span><b>${S.weapons[id]}凸</b></div>`;
+  } else {
+    const e = ENEMY[id];
+    art = enemyHTML(e);
+    info = `<h3>${esc(e.name)}${e.boss ? '（ボス）' : ''}</h3><div class="kv"><span>属性</span><b>${attrBadge(e.attr)} ${e.attr}</b></div><div class="kv"><span>出る場所</span><b>${esc(D.themes[e.theme].name)}</b></div><div class="kv"><span>出る階</span><b>${enemyFloors(e)}</b></div>`;
+  }
+  openModal(`<div class="dex-big">${art}</div><div class="dex-no" style="text-align:center">No.${pad(id, 3)}</div>${info}<button class="btn ghost" id="dx-close" style="width:100%;margin-top:12px">とじる</button>`);
+  $('#dx-close').onclick = closeModal;
+}
+
 // --- メニュー ---
 function renderMenu() {
   $('#menu-name').innerHTML = withStar(session.name, S.maxFloor);
@@ -634,6 +679,7 @@ async function submitAuth() {
       if (!r.ok) { $('#auth-err').textContent = ERR[r.error] || 'ログインできませんでした'; return; }
       session = { name, password };
       S = Object.assign(newState(), JSON.parse(r.data || '{}'));
+      if (!S.dex || !Array.isArray(S.dex.e)) S.dex = { e: [] };
       if (!Object.keys(S.chars).length) { startFirstGacha(); return; }   // 11連の前に閉じた人
       enterGame();
     }
@@ -688,6 +734,11 @@ document.addEventListener('click', e => {
 }, true);
 
 $('#btn-ranking').onclick = () => { if (S) openRanking(); };
+$('#btn-dex').onclick = () => { if (!S) return; showTab('dex'); renderDex(); };
+$('#dex-back').onclick = () => showTab('settings');
+document.querySelectorAll('#dex-kind button').forEach(b => b.onclick = () => { dexKind = b.dataset.kind; dexStar = 0; renderDex(); $('#tab-dex').scrollTop = 0; });
+document.querySelectorAll('#dex-star button').forEach(b => b.onclick = () => { dexStar = +b.dataset.star; renderDex(); });
+$('#dex-grid').onclick = e => { const it = e.target.closest('.dex-item'); if (it) openDexDetail(+it.dataset.id); };
 
 // ====== スマホのダブルタップ拡大・ピンチ拡大を止める ======
 (() => {

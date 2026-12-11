@@ -113,6 +113,8 @@
           <button data-theme="light"><span class="sw light"></span>ライトモード</button>
           <button data-theme="night"><span class="sw night"></span>ナイトモード</button>
         </div>
+        <div style="margin-top:18px">図鑑</div>
+        <button id="btn-dex" class="btn big" style="margin-top:8px">図鑑を見る</button>
         <div style="margin-top:18px">ランキング</div>
         <button id="btn-ranking" class="btn big" style="margin-top:8px">ランキングを見る</button>
         <div style="margin-top:18px">音量</div>
@@ -120,6 +122,21 @@
         <label class="vol">効果音 <input type="range" id="vol-se" min="0" max="100" step="5"> <b id="vol-se-v"></b></label>
         <p class="note">この端末だけに保存されます。</p>
       </div>
+    </div>
+
+    <!-- 図鑑 -->
+    <div id="tab-dex" class="tab">
+      <div class="dex-top">
+        <button class="btn ghost" id="dex-back">もどる</button>
+        <h3>図鑑 <small id="dex-count"></small></h3>
+      </div>
+      <div class="chips" id="dex-kind">
+        <button data-kind="char">キャラ</button><button data-kind="weapon">武器</button><button data-kind="enemy">敵</button>
+      </div>
+      <div class="chips small" id="dex-star">
+        <button data-star="0">すべて</button><button data-star="1">★1</button><button data-star="2">★2</button><button data-star="3">★3</button><button data-star="4">★4</button><button data-star="5">★5</button>
+      </div>
+      <div id="dex-grid" class="dex-grid"></div>
     </div>
 
     <nav class="nav">

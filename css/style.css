@@ -144,3 +144,23 @@ h2{font-size:20px;margin-bottom:8px}h3{font-size:15px;margin:16px 0 8px;letter-s
 html,body,#app,button,.btn,.nav,.stage,.card,.slot,.gcard{touch-action:manipulation}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 input,select{-webkit-user-select:text;user-select:text;font-size:16px}
+
+/* 図鑑 */
+.dex-top{display:flex;align-items:center;gap:12px;margin-top:10px}
+.dex-top .btn{padding:6px 12px;font-size:14px}
+.dex-top h3{margin:0}
+.chips{display:flex;gap:6px;margin-top:10px}
+.chips button{flex:1;border:1px solid var(--line);border-radius:20px;padding:7px 0;font-weight:700;background:var(--card)}
+.chips button.on{background:var(--accent);color:var(--btxt);border-color:var(--accent)}
+.chips.small button{padding:4px 0;font-size:12px}
+.dex-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.dex-head{grid-column:1/-1;font-size:13px;font-weight:700;margin-top:8px;padding-bottom:4px;border-bottom:1px solid var(--thin)}
+.dex-item{border:1px solid var(--thin);border-radius:6px;padding:4px;text-align:center;background:var(--card)}
+.dex-art{width:100%;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--pale)}
+.dex-art img,.dex-art .ph{width:100%;height:100%;object-fit:contain}
+.dex-item.unknown .dex-art img,.dex-item.unknown .dex-art .ph{filter:brightness(0);opacity:.18}
+.dex-item.unknown .nm{color:var(--sub)}
+.dex-no{font-size:9px;color:var(--sub);margin-top:2px}
+.dex-item .nm{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dex-big{width:60%;margin:0 auto;aspect-ratio:1}
+.dex-big img,.dex-big .ph{width:100%;height:100%;object-fit:contain}
