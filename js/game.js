@@ -423,6 +423,10 @@ async function nextFloor() {
   busy = false; $('#btn-next').disabled = false;
 }
 function advance() {
+  advanceCore();
+  if (S.floor % 10 === 0) autoSave();   // 10階ごとに自動セーブ
+}
+function advanceCore() {
   if (S.floor >= CONFIG.TOP_FLOOR) { addLog('最上階を制覇した！ おめでとう！', 'gold'); Sound.jingle('jingle_clear'); S.maxFloor = CONFIG.TOP_FLOOR; return; }
   S.floor++; S.maxFloor = Math.max(S.maxFloor, S.floor);
 }
@@ -659,6 +663,23 @@ function renderMenu() {
   $('#menu-name').innerHTML = withStar(session.name, S.maxFloor);
   $('#menu-max').textContent = S.maxFloor + '階';
   $('#menu-saved').textContent = S.savedAt ? new Date(S.savedAt).toLocaleString('ja-JP') : 'まだ';
+}
+// --- 自動セーブ（10階ごと） ---
+let autoSaving = false;
+async function autoSave() {
+  if (autoSaving || !session) return;
+  autoSaving = true;
+  const el = $('#autosave');
+  el.textContent = 'AutoSave'; el.classList.remove('ng'); el.classList.add('show');
+  const prev = S.savedAt;
+  try {
+    regen();
+    S.savedAt = Date.now();
+    const r = await api('save', { name: session.name, password: session.password, data: JSON.stringify(S) });
+    if (r.ok) dirty = false; else { S.savedAt = prev; el.textContent = 'AutoSave 失敗'; el.classList.add('ng'); }
+  } catch (e) { S.savedAt = prev; el.textContent = 'AutoSave 失敗'; el.classList.add('ng'); }
+  setTimeout(() => el.classList.remove('show'), 1500);
+  autoSaving = false;
 }
 async function save() {
   regen();
