@@ -47,3 +47,7 @@
 
 - 制作：いばらにうむ（[@IbaraTamaki](https://x.com/IbaraTamaki)）
 - 画像：画像生成AIで作成
+
+## ライセンス
+
+All Rights Reserved. ゲームを遊ぶこととリンクは自由ですが、プログラム・画像・音声などの複製・改変・再配布は禁止です。詳しくは [LICENSE](LICENSE) を見てください。
