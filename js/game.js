@@ -689,6 +689,23 @@ document.addEventListener('click', e => {
 
 $('#btn-ranking').onclick = () => { if (S) openRanking(); };
 
+// ====== スマホのダブルタップ拡大・ピンチ拡大を止める ======
+(() => {
+  let last = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - last < 350 && !e.target.closest('input,select,textarea')) {
+      e.preventDefault();                       // 2回目のタップで拡大させない
+      const b = e.target.closest('button,[data-slot],.card,.witem');
+      if (b && !b.disabled) b.click();          // ボタンの連打はそのまま効かせる
+    }
+    last = now;
+  }, { passive: false });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+})();
+
 // ====== イベント登録 ======
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   const g = b.dataset.go; if (g === 'title') showScreen('title'); else openAuth(g);
