@@ -70,42 +70,63 @@ function enemyHTML(e) {
 }
 // ====== 音（届いた分だけ鳴らす） ======
 const Sound = (() => {
+  // Web Audioで鳴らす：BGMのループに継ぎ目が出ず、スマホでも効果音が重ねて鳴る
   const vol = { bgm: 0.6, se: 0.8 };
   try { Object.assign(vol, JSON.parse(localStorage.getItem('himatsubushi_volume') || '{}')); } catch (e) {}
-  let unlocked = false, cur = null, curId = null, want = null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx = null, bgmGain = null, seGain = null, jingleGain = null;
+  let cur = null, curId = null, want = null, unlocked = false, token = 0;
   const has = id => (MANIFEST.sound || []).includes(id + '.mp3');
-  const url = id => `assets/sound/${id}.mp3`;
-  const cache = {};
+  const buffers = {}, loading = {};
+  function load(id) {
+    if (buffers[id]) return Promise.resolve(buffers[id]);
+    if (!loading[id]) loading[id] = fetch(`assets/sound/${id}.mp3`).then(r => r.arrayBuffer())
+      .then(ab => new Promise((ok, ng) => ctx.decodeAudioData(ab, ok, ng))).then(buf => (buffers[id] = buf)).catch(() => null);
+    return loading[id];
+  }
+  function ramp(g, to, sec) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + sec); }
   function bgm(id, fallback) {
     if (!has(id) && fallback && has(fallback)) id = fallback;
     want = id;
-    if (!unlocked || id === curId) return;
-    const old = cur;
-    if (old) fade(old, 0, 400, () => old.pause());
-    cur = null; curId = id;
-    if (!has(id) || vol.bgm <= 0) return;
-    const a = new Audio(url(id)); a.loop = true; a.volume = 0;
-    a.play().catch(() => {}); fade(a, vol.bgm, 600); cur = a;
-  }
-  function fade(a, to, ms, done) {
-    const from = a.volume, t0 = performance.now();
-    const step = t => { const k = Math.min(1, (t - t0) / ms); a.volume = Math.min(1, Math.max(0, from + (to - from) * k)); if (k < 1) requestAnimationFrame(step); else done && done(); };
-    requestAnimationFrame(step);
+    if (!ctx || id === curId) return;
+    curId = id;
+    const my = ++token;
+    if (cur) { const old = cur; ramp(old.g, 0, 0.4); setTimeout(() => { try { old.src.stop(); } catch (e) {} }, 450); cur = null; }
+    if (!has(id)) return;
+    load(id).then(buf => {
+      if (!buf || my !== token) return;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(g).connect(bgmGain); src.start(); ramp(g, 1, 0.6);
+      cur = { src, g };
+    });
   }
   function se(id, isJingle = false) {
-    if (!unlocked || !has(id)) return;
-    const v = isJingle ? vol.bgm : vol.se; if (v <= 0) return;
-    const base = cache[id] || (cache[id] = new Audio(url(id)));
-    const a = base.cloneNode(); a.volume = v; a.play().catch(() => {});
-    if (isJingle && cur) { cur.volume = vol.bgm * 0.25; a.onended = () => cur && fade(cur, vol.bgm, 500); }
+    if (!ctx || !has(id)) return;
+    load(id).then(buf => {
+      if (!buf) return;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      src.connect(isJingle ? jingleGain : seGain); src.start();
+      if (isJingle && cur) { ramp(cur.g, 0.25, 0.15); src.onended = () => cur && ramp(cur.g, 1, 0.5); }
+    });
   }
-  function setVol(k, v) {
-    vol[k] = v; try { localStorage.setItem('himatsubushi_volume', JSON.stringify(vol)); } catch (e) {}
-    if (k === 'bgm') { if (cur) cur.volume = v; else if (v > 0 && want) { const w = want; curId = null; bgm(w); } }
+  function applyVol() { if (!ctx) return; bgmGain.gain.value = vol.bgm; jingleGain.gain.value = vol.bgm; seGain.gain.value = vol.se; }
+  function setVol(k, v) { vol[k] = v; try { localStorage.setItem('himatsubushi_volume', JSON.stringify(vol)); } catch (e) {} applyVol(); }
+  function unlock() {
+    if (!AC) return;
+    if (!ctx) {
+      ctx = new AC();
+      bgmGain = ctx.createGain(); seGain = ctx.createGain(); jingleGain = ctx.createGain();
+      [bgmGain, seGain, jingleGain].forEach(g => g.connect(ctx.destination));
+      applyVol();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    if (!unlocked) { unlocked = true; if (want) { const w = want; curId = null; bgm(w); } }
   }
-  function unlock() { if (unlocked) return; unlocked = true; if (want) { const w = want; want = null; bgm(w); } }
-  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { once: false, capture: true }));
-  return { bgm, se, jingle: id => se(id, true), setVol, vol, refresh: () => { if (want) { const w = want; curId = null; bgm(w); } } };
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { capture: true }));
+  // アプリを切り替えたら止め、戻ったら再開
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
+  return { bgm, se, jingle: id => se(id, true), setVol, vol, refresh: () => { if (want && ctx) { const w = want; curId = null; bgm(w); } } };
 })();
 function floorBgm() { const t = Math.floor((S.floor - 1) / 100) + 1; Sound.bgm(`bgm_floor_${pad(t, 2)}`, 'bgm_floor_01'); }
 
